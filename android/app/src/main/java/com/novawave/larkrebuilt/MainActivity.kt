@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
     private var videos by mutableStateOf<List<VideoFile>>(emptyList())
     private var permissionGranted by mutableStateOf(false)
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        permissionGranted = result.values.any { it }
+        permissionGranted = if (Build.VERSION.SDK_INT >= 33) result[Manifest.permission.READ_MEDIA_AUDIO] == true else result[Manifest.permission.READ_EXTERNAL_STORAGE] == true
         if (permissionGranted) loadLibrary()
     }
 
@@ -92,13 +92,16 @@ class MainActivity : ComponentActivity() {
         }
         val video = mutableListOf<VideoFile>()
         val videoUri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-        contentResolver.query(videoUri, arrayOf(MediaStore.Video.Media._ID, MediaStore.Video.Media.TITLE, MediaStore.Video.Media.DURATION), null, null, MediaStore.Video.Media.DATE_ADDED + " DESC")?.use { c ->
-            val idCol = c.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
-            val titleCol = c.getColumnIndexOrThrow(MediaStore.Video.Media.TITLE)
-            val durationCol = c.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)
-            while (c.moveToNext()) {
-                val id = c.getLong(idCol)
-                video += VideoFile(id, c.getString(titleCol) ?: "Video", ContentUris.withAppendedId(videoUri, id), c.getLong(durationCol))
+        val canReadVideo = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED
+        if (canReadVideo) {
+            contentResolver.query(videoUri, arrayOf(MediaStore.Video.Media._ID, MediaStore.Video.Media.TITLE, MediaStore.Video.Media.DURATION), null, null, MediaStore.Video.Media.DATE_ADDED + " DESC")?.use { c ->
+                val idCol = c.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
+                val titleCol = c.getColumnIndexOrThrow(MediaStore.Video.Media.TITLE)
+                val durationCol = c.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)
+                while (c.moveToNext()) {
+                    val id = c.getLong(idCol)
+                    video += VideoFile(id, c.getString(titleCol) ?: "Video", ContentUris.withAppendedId(videoUri, id), c.getLong(durationCol))
+                }
             }
         }
         tracks = audio
