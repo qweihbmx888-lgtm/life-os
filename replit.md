@@ -25,3 +25,10 @@
 - Distinguish CI build success from physical-device installation testing. Never claim device testing unless performed.
 - Report the exact build result, artifact path, tests run, tests not run, and known limitations.
 - Never claim an APK works until the required checks pass.
+
+
+## Project skills
+- Reusable project skills are stored in `/.agents/skills/<skill-name>/SKILL.md`.
+- Before a task, read the descriptions in the relevant skill files and use only those that match the requested work.
+- For substantial changes, combine architecture, Android media engineering, Android release QA, security, and independent review skills as appropriate.
+- Do not claim a skill was loaded unless you actually inspected its file.
